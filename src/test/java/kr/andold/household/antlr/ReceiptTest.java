@@ -80,6 +80,17 @@ public class ReceiptTest {
 	}
 
 	//	생협 매장구매내역
+	//	household-helper#98 구문분석 불가 - 2026-10 하순부터 영수증 양식 변경(헤더 "생활재 수량 금액" 3단어, 품목은 "제목" / "코드 수량 금액" 2줄)
+	@Test
+	public void testECoopOfflinePurchaseDetailhtml20261108() throws Exception {
+		HouseholdParserService.testHtmlFile("samples-Receipt/Receipt-Dure-OfflinePurchaseDetail-20261108.html", "영수증");
+		assertEquals(2, LIST_STATEMENT.size());	//	결제 1 + 품목 1
+	}
+	@Test
+	public void testECoopOfflinePurchaseDetailhtml20261025() throws Exception {
+		HouseholdParserService.testHtmlFile("samples-Receipt/Receipt-Dure-OfflinePurchaseDetail-20261025.html", "영수증");
+		assertEquals(3, LIST_STATEMENT.size());	//	결제 1 + 품목 2
+	}
 	@Test
 	public void testECoopOfflinePurchaseDetailhtml20260214() throws Exception {
 		HouseholdParserService.testHtmlFile("samples-Receipt/Receipt-Dure-OfflinePurchaseDetail-20260214.html", "영수증");

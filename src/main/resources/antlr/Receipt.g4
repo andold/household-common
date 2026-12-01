@@ -741,7 +741,7 @@ receiptICoorp:	//	2022-10-03
 
 	WORD+ DATE TIME WORD WORD+		NEWLINE		//	[일시] 2022/10/03 15:08 [ POS: 71-0032] 
 	(WORD							NEWLINE)?	//	---------------------------------------- 
-	WORD WORD WORD WORD+			NEWLINE		//	No. 생활재명 일반가 수량 조합원가 
+	WORD WORD WORD+					NEWLINE		//	No. 생활재명 일반가 수량 조합원가 	|	생활재 수량 금액(2026-10-25~)
 	(WORD							NEWLINE)?	//	---------------------------------------- 
 	receiptICoorpItem+
 	(WORD							NEWLINE)?	//	---------------------------------------- 
@@ -781,7 +781,12 @@ receiptICoorp:	//	2022-10-03
 	statement.setCategoryName("분류.수입.전월이월.이체");
 };
 receiptICoorpItem:
-((	//	2026-02-14
+((	//	2026-10-25	코드가 제목 줄에서 빠져 둘째 줄 앞으로 이동. 반드시 @Deprecated(2022-10-03) 대안보다 앞에 둔다(같은 입력에 둘 다 맞으면 앞 대안이 선택됨).
+	title=word title1=word? title2=word? title3=word? title4=word? title5=word? title6=word? title7=word*	NEWLINE
+		//	*♧   우리콩찌개용두부(420g)
+	NUMBER ea=NUMBER total=NUMBER																		NEWLINE
+		//	577 1 2,500
+) | (	//	2026-02-14
 	title=word title1=word? title2=word? title3=word? title4=word? title5=word? title6=word? title7=word*	NEWLINE
 		//	39837_사)경)친환경행주(2입)
 	ea=NUMBER total=NUMBER																				NEWLINE
