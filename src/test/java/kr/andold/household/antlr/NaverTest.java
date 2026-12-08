@@ -87,7 +87,7 @@ public class NaverTest {
 
 	@Test
 	public void testnaverNaverPayCancelPay() throws Exception {
-		HouseholdParserService.testHtmlFile("samples-Naver/Naver-Mail-NaverPay-CancelPaymemnt-Refund.html");
+		HouseholdParserService.testHtmlFile("samples-Naver/Naver-Mail-NaverPay-CancelPayment-Refund.html");
 		assertEquals(1, LIST_STATEMENT.size());
 	}
 

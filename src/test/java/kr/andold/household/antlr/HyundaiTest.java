@@ -39,7 +39,7 @@ public class HyundaiTest {
 	 */
 	@Test
 	public void testHyundaiCard후불교통카드() throws Exception {
-		HouseholdParserService.testHtmlFile("samples-HyundaiCard/HyundaiCard-TraffixCard.html");
+		HouseholdParserService.testHtmlFile("samples-HyundaiCard/HyundaiCard-TrafficCard.html");
 		assertEquals(6, LIST_STATEMENT.size());
 	}
 

@@ -58,13 +58,13 @@ public class KoreaInvestTest {
 	//	홈 > 트레이딩 > 국내주식 > 주식 잔고/손익 > 당일매매종합평가
 	@Test
 	public void testKoreaInvest당일매매종합평가WithHint() throws Exception {
-		HouseholdParserService.testHtmlFile("samples-KoreaInvest/KoreaInvest-ThatDayTradeComprehenceEvaluate.html", "한국투자");
+		HouseholdParserService.testHtmlFile("samples-KoreaInvest/KoreaInvest-ThatDayTradeComprehensiveEvaluate.html", "한국투자");
 		assertEquals(1, LIST_STATEMENT.size());
 	}
 
 	@Test
 	public void testKoreaInvest당일매매종합평가() throws Exception {
-		HouseholdParserService.testHtmlFile("samples-KoreaInvest/KoreaInvest-ThatDayTradeComprehenceEvaluate.html");
+		HouseholdParserService.testHtmlFile("samples-KoreaInvest/KoreaInvest-ThatDayTradeComprehensiveEvaluate.html");
 		assertEquals(1, LIST_STATEMENT.size());
 	}
 
