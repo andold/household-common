@@ -34,9 +34,9 @@ naverDocument
 	|	naverNaverMailAuction		//	네이버 > 메일 > 옥션
 	|	naverNaverPayCancelPay		//	네이버 > 메일 > 네이버페이 > 결제취소:환불
 	|	naverNaverPayCancelPurchase	//	네이버 > 메일 > 네이버페이 > 구매취소
+	|	naverNaverPayCancelSale		//	네이버 > 메일 > 네이버페이 > 판매취소 (naverNaverPay보다 먼저 시도해야 주문으로 오인하지 않는다)
 	|	naverNaverPay				//	네이버 > 메일 > 네이버페이 > 주문
 	|	naverNaverPayDeliveryRace	//	네이버 > 메일 > 네이버페이 > 배달의민족
-	|	naverNaverPayCancelSale		//	네이버 > 메일 > 네이버페이 > 판매취소
 	|	naverNaverMail11Address		//	네이버 > 메일 > 11번가
 	|	naverNaverMainGoogle		//	네이버 > 메일 > 구글
 	|	naverNaverMailGMarket		//	네이버 > 메일 > 지마켓
@@ -707,14 +707,17 @@ naverNaverPayDeliveryRace:
 
 
 // HTML. 네이버 > 메일 > 네이버페이 > 판매취소
-naverNaverPayCancelSale:
+//	판매자가 취소한 건이므로 금액은 환불(income)로 기록한다. 구매취소(naverNaverPayCancelPurchase)와 같은 방식.
+naverNaverPayCancelSale
+	locals [boolean feeRecorded = false]
+	:
 	line+
 
-	ndate=DATE nampm=WORD? ntime=TIME			NEWLINE		//	2022-02-04 (금) 12:26 
+	ndate=DATE nampm=WORD? ntime=TIME			NEWLINE		//	2022년 2월 4일 (금) 오후 12:26
 
 	line+
 
-	WORD TAB bdate=DATE btime=TIME TAB			NEWLINE		//	주문일자 	 2022.01.13 03:33 	 
+	WORD TAB bdate=DATE btime=TIME? TAB			NEWLINE		//	주문일자 	 2022.01.13 03:33 	 /	주문일자 	 2026.12.13 	 (2026-12 양식: 시간 없음)
 	TAB											NEWLINE		//		 
 	WORD TAB									NEWLINE		//	사유/판매자메시지 	 
 	reason=word reason1=word? reason2=word? reason3=word? reason4=word? reason5=word? reason6=word? reason7=word* TAB	NEWLINE		//	[배송지연] 택배사의 파업으로 취소합니다. 	 
@@ -722,27 +725,50 @@ naverNaverPayCancelSale:
 
 	line+
 
-	WORD TAB									NEWLINE		//	판매취소상품 	 
-	TAB											NEWLINE		//		 
+	WORD TAB									NEWLINE		//	판매취소상품 	 /	취소상품 	 (2026-12 양식)
+	TAB											NEWLINE		//
 	(
-		TAB										NEWLINE		//		 
+		{	//	반복마다 이전 상품의 라벨 값이 남지 않도록 초기화
+			_localctx.title = null; _localctx.title1 = null; _localctx.title2 = null; _localctx.title3 = null; _localctx.title4 = null; _localctx.title5 = null; _localctx.title6 = null; _localctx.title7 = null;
+			_localctx.option = null; _localctx.option1 = null; _localctx.option2 = null; _localctx.option3 = null; _localctx.option4 = null; _localctx.option5 = null; _localctx.option6 = null; _localctx.option7 = null;
+			_localctx.seller = null; _localctx.seller1 = null; _localctx.seller2 = null; _localctx.seller3 = null; _localctx.seller4 = null; _localctx.seller5 = null; _localctx.seller6 = null; _localctx.seller7 = null;
+		}
+		TAB										NEWLINE		//
 		TAB title=word title1=word? title2=word? title3=word? title4=word? title5=word? title6=word? title7=word* TAB					NEWLINE		//		 800154 여자 잠옷 수면잠옷 면기모 겨울파자마 면 국내생산 잠옷바지 	 
 		WORD WORD option=word option1=word? option2=word? option3=word? option4=word? option5=word? option6=word? option7=word* TAB		NEWLINE		//	옵션 : 사이즈=3번와인 	 
 		TAB										NEWLINE		//		 
 		TAB										NEWLINE		//		 
 		key1=WORD TAB value1=NUMBER WORD TAB	NEWLINE		//	주문금액 	 10,400 원 	 
 		(WORD TAB NUMBER TAB					NEWLINE)?	//	수량 	 1 	 
-		(WORD TAB word+ TAB						NEWLINE)?	//	배송비 	 2,500원(택배,등기,소포 / 선결제) 	 
-		seller=word seller1=word? seller2=word? seller3=word? seller4=word? seller5=word? seller6=word? seller7=word* TAB?				NEWLINE		//	혀니미니 | 사업자명 : 혀니미니 |대표자명 : 조항미 대표전화 : 010-8723-0531 | 대표주소 : 서울특별시 성북구 인촌로17가길 64 (안암동1가, 래미안 안암 104동 1501호 
-		(TAB									NEWLINE)?	//		 
-		TAB										NEWLINE		//		 
-		WORD WORD WORD WORD WORD TAB			NEWLINE		//	쇼핑몰 구매 약관 보기 > 	 
-		TAB										NEWLINE		//		 
+		(
+			dname=WORD TAB dfee=WORD WORD* TAB	NEWLINE
+					//	배송비 	 2,500원(택배,등기,소포 / 선결제)
+					//	배송정보 	 무료(택배,등기,소포) 	 (2026-12 양식)
+			{
+				log.info("{} 네이버 메일 페이 판매취소 배송비(『{} {}』)", Utility.indentMiddle(), $dname.text, $dfee.text);
+
+				if ($dfee.text.matches("^[0-9].*")) {
+					StatementForm statement = new StatementForm();
+					LIST_STATEMENT.add(statement);
+					statement.setTitle("[판매취소]", $dname.text);
+					statement.setIncome($dfee.text.replaceAll("\\(.*", ""));
+					statement.setCategoryName("분류.지출.식비.외식");
+					$feeRecorded = true;
+				}
+			}
+		)?
+		(	//	2026-12 양식부터 상품별 판매자 정보/약관 링크가 없다
+			seller=word seller1=word? seller2=word? seller3=word? seller4=word? seller5=word? seller6=word? seller7=word* TAB?				NEWLINE		//	혀니미니 | 사업자명 : 혀니미니 |대표자명 : 조항미 대표전화 : 010-8723-0531 | 대표주소 : 서울특별시 성북구 인촌로17가길 64 (안암동1가, 래미안 안암 104동 1501호
+			(TAB								NEWLINE)?	//
+			TAB									NEWLINE		//
+			WORD WORD WORD WORD WORD TAB		NEWLINE		//	쇼핑몰 구매 약관 보기 >
+			TAB									NEWLINE		//
+		)?
 		{
-			log.info("{} 네이버 메일 페이 판매취소 inner(『{} {} {} {} {} {} {} {}』 『{} {} {} {} {} {} {} {}』 『{} {}』 『{} {} {} {} {} {} {} {}』)", Utility.indentMiddle()
+			log.info("{} 네이버 메일 페이 판매취소 inner(『{} {} {} {} {} {} {} {}』 『{} {} {} {} {} {} {} {}』 『{} {}』)", Utility.indentMiddle()
 				, $title.text, $title1.text, $title2.text, $title3.text, $title4.text, $title5.text, $title6.text, $title7.text
 				, $seller.text, $seller1.text, $seller2.text, $seller3.text, $seller4.text, $seller5.text, $seller6.text, $seller7.text
-				, $key2.text, $value2.text
+				, $key1.text, $value1.text
 			);
 
 			StatementForm statement = new StatementForm();
@@ -756,20 +782,18 @@ naverNaverPayCancelSale:
 			statement.setCategoryName("분류.지출.식비.외식");
 		}
 	)+
-	TAB										NEWLINE		//		 
-	TAB TAB									NEWLINE		//		 	 
 
 	line+
 
-	TAB										NEWLINE		//		 
-	WORD TAB NUMBER WORD TAB				NEWLINE		//	상품금액 	 40,900 원 	 
-	key2=WORD TAB value2=word+ TAB			NEWLINE		//	배송비 	 0 원 	 
-	WORD TAB NUMBER WORD TAB				NEWLINE		//	쿠폰할인 	 0 원 	 
-	TAB										NEWLINE		//		 
-	WORD TAB NUMBER WORD TAB				NEWLINE		//	주문금액 	 40,900 원 	 
-	TAB										NEWLINE		//		 
+	TAB										NEWLINE		//
+	WORD TAB NUMBER WORD TAB				NEWLINE		//	상품금액 	 40,900 원
+	key2=WORD TAB value2=NUMBER WORD TAB	NEWLINE		//	배송비 	 0 원
+	WORD TAB NUMBER WORD TAB				NEWLINE		//	쿠폰할인 	 0 원 	 /	쿠폰할인 	 -35,000 원
+	TAB										NEWLINE		//
+	WORD TAB NUMBER WORD TAB				NEWLINE		//	주문금액 	 40,900 원
+	TAB										NEWLINE		//
 
-	line+
+	eof
 {
 	log.info("{} 네이버 메일 페이 판매취소(『{} {} {} {} {}』 『{} {} {} {} {} {} {} {}』 『{} {}』)", Utility.indentMiddle()
 		, $ndate.text, $nampm.text, $ntime.text, $bdate.text, $btime.text
@@ -786,16 +810,13 @@ naverNaverPayCancelSale:
 	STATEMENT.setDescription("");
 	STATEMENT.setCategoryName("분류.지출.식비.외식");
 
-	if ($key2.text != null) {
+	//	배송비: 상품별 배송비를 이미 기록했으면 중복 기록하지 않는다
+	if (!$feeRecorded && $value2.text != null && !$value2.text.matches("^[+-]?0$")) {
 		StatementForm statement = new StatementForm();
 		LIST_STATEMENT.add(statement);
-		statement.setTitle("[판매취소]", $key2.text
-			, "-", $bdate.text, $btime.text
-			, "-", $reason.text, $reason1.text, $reason2.text, $reason3.text, $reason4.text, $reason5.text, $reason6.text, $reason7.text
-			, "-", $title.text, $title1.text, $title2.text, $title3.text, $title4.text, $title5.text, $title6.text, $title7.text);
-		statement.setIncome($value2.text.replaceAll("\\(.*", ""));
-		statement.setDescription($option.text, $option1.text, $option2.text, $option3.text, $option4.text, $option5.text, $option6.text, $option7.text
-			, $seller.text, $seller1.text, $seller2.text, $seller3.text, $seller4.text, $seller5.text, $seller6.text, $seller7.text);
+		statement.setTitle("[판매취소]", $key2.text);
+		statement.setIncome($value2.text);
+		statement.setCategoryName("분류.지출.식비.외식");
 	}
 };
 

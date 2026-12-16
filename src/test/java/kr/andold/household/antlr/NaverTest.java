@@ -1,6 +1,8 @@
 package kr.andold.household.antlr;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -94,7 +96,33 @@ public class NaverTest {
 	@Test
 	public void testNaverMailPayCancelSell() throws Exception {
 		HouseholdParserService.testHtmlFile("samples-Naver/Naver-Mail-NaverPay-CancelSale.html");
-		assertEquals(3, LIST_STATEMENT.size());
+		assertEquals(4, LIST_STATEMENT.size());	//	상품 3건 + 상품별 배송비 1건
+		assertCancelSaleRefund(40900);
+	}
+
+	@Test
+	public void testNaverMailPayCancelSell20261216() throws Exception {
+		HouseholdParserService.testHtmlFile("samples-Naver/Naver-Mail-NaverPay-CancelSale-20261216.html", "네이버");
+		assertEquals(1, LIST_STATEMENT.size());
+		assertCancelSaleRefund(29900);
+	}
+
+	@Test
+	public void testNaverMailPayCancelSell20261216WithoutProducer() throws Exception {
+		HouseholdParserService.testHtmlFile("samples-Naver/Naver-Mail-NaverPay-CancelSale-20261216.html");
+		assertEquals(1, LIST_STATEMENT.size());
+		assertCancelSaleRefund(29900);
+	}
+
+	//	판매취소는 모두 환불(income)로 기록되고, 합계가 메일의 주문금액과 같아야 한다
+	private void assertCancelSaleRefund(int expectedTotal) {
+		int total = 0;
+		for (StatementForm statement : LIST_STATEMENT) {
+			assertTrue(statement.getTitle().startsWith("[판매취소]"), statement.getTitle());
+			assertNull(statement.getOutcome(), statement.getTitle());
+			total += statement.getIncome();
+		}
+		assertEquals(expectedTotal, total);
 	}
 
 	@Test
